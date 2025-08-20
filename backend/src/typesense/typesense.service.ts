@@ -54,6 +54,19 @@ protocol: process.env.TYPESENSE_PROTOCOL || 'http',
         ],
       });
     }
+    // Discussions
+  try {
+    await client.collections('discussions').retrieve();
+  } catch {
+    await client.collections().create({
+      name: 'discussions',
+      fields: [
+        { name: 'id', type: 'int32' },
+        { name: 'topic', type: 'string' },
+        { name: 'courseId', type: 'int32', facet: true },
+        { name: 'lastMessage', type: 'string', optional: true }
+      ]
+    });
   }
-
+  }
 }

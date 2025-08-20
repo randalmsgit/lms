@@ -7,6 +7,8 @@ import { AuthModule } from './auth/auth.module';
 import { CoursesModule } from './courses/courses.module';
 import { AssignmentsModule } from './assignments/assignments.module';
 import { QuizzesModule } from './quizzes/quizzes.module';
+import {DiscussionsModule} from './discussions/discussions.module'
+import {ProgressModule} from './progress/progress.module'
 
 
 @Module({
@@ -28,6 +30,8 @@ import { QuizzesModule } from './quizzes/quizzes.module';
     CoursesModule,
     AssignmentsModule, 
     QuizzesModule,
+    ProgressModule,
+    DiscussionsModule,
   ],
 })
 export class AppModule {}

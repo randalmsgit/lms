@@ -1,9 +1,12 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
+import { Message } from '../discussions/message.entity';
+import { Progress } from '../progress/progress.entity';
+
 
 @Entity()
 export class User {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+    @PrimaryGeneratedColumn()
+  id: number;
 
   @Column({ unique: true })
   email: string;
@@ -13,4 +16,10 @@ export class User {
 
   @Column({ default: 'student' })
   role: 'admin' | 'instructor' | 'student';
+
+  @OneToMany(() => Progress, progress => progress.user)
+progress: Progress[];
+
+@OneToMany(() => Message, message => message.author)
+messages: Message[];
 }

@@ -2,6 +2,10 @@ import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
 import { Assignment } from '../assignments/assignment.entity';
 import { Quiz } from 'src/quizzes/quiz.entity';
 
+import { Discussion } from '../discussions/discussion.entity';
+
+import { Progress } from '../progress/progress.entity';
+
 @Entity()
 export class Course {
   @PrimaryGeneratedColumn()
@@ -24,4 +28,10 @@ export class Course {
 
   @OneToMany(() => Quiz, quiz => quiz.course)
 quizzes: Quiz[];
+
+@OneToMany(() => Discussion, discussion => discussion.course)
+discussions: Discussion[];
+
+@OneToMany(() => Progress, progress => progress.course)
+progress: Progress[];
 }
