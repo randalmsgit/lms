@@ -12,7 +12,7 @@ export class Course {
   id: number;
 
   @Column()
-  name: string;
+  title: string;
 
   @Column()
   description: string;
@@ -22,6 +22,7 @@ export class Course {
 
   @Column({ nullable: true })
   resourceType: string; // 'pdf', 'video', 'doc', etc.
+  
 
   @OneToMany(() => Assignment, assignment => assignment.course)
   assignments: Assignment[];

@@ -1,13 +1,21 @@
-import { IsString, IsNotEmpty, MinLength, MaxLength } from 'class-validator';
+import { IsString, IsOptional, MaxLength, MinLength } from 'class-validator';
 
 export class CreateCourseDto {
   @IsString()
-  @IsNotEmpty()
   @MinLength(3)
   @MaxLength(100)
-  name: string;
+  title: string;
 
   @IsString()
   @MaxLength(500)
-  description: string;
+  @IsOptional()
+  description?: string;
+
+  @IsString()
+  @IsOptional()
+  resourceType?: string;
+
+  @IsString()
+  @IsOptional()
+  fileUrl?: string ;
 }

@@ -30,37 +30,45 @@ export class CoursesController {
     return results.hits?.map((hit: any) => hit.document) ?? [];
   }
 
-  @Post('upload')
-  @UseInterceptors(FileInterceptor('file', {
-    storage: diskStorage({
-      destination: './uploads/courses',
-      filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-        cb(null, uniqueSuffix + extname(file.originalname));
-      }
+ @Post()
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: diskStorage({
+        destination: './uploads/courses',
+        filename: (req, file, cb) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          cb(null, uniqueSuffix + extname(file.originalname));
+        },
+      }),
+      limits: { fileSize: 20 * 1024 * 1024 }, // 20 MB
     }),
-    limits: { fileSize: 20 * 1024 * 1024 },
-  }))
-  async uploadFile(
+  )
+  async create(
     @UploadedFile() file: Express.Multer.File,
-    @Body() body: CreateCourseDto
+    @Body() body: CreateCourseDto,
   ) {
-    const resourceType = file.mimetype.includes('pdf')
-      ? 'pdf'
-      : file.mimetype.includes('video')
-      ? 'video'
-      : file.mimetype.includes('msword') || file.mimetype.includes('word')
-      ? 'doc'
-      : 'other';
+    const resourceType = file
+      ? file.mimetype.includes('pdf')
+        ? 'pdf'
+        : file.mimetype.includes('video')
+        ? 'video'
+        : file.mimetype.includes('msword') ||
+          file.mimetype.includes('word') ||
+          file.mimetype.includes('officedocument')
+        ? 'doc'
+        : 'other'
+      : body.resourceType || 'other';
 
     const course = {
       ...body,
-      fileUrl: file.path,
+      fileUrl: file ? `/uploads/courses/${file.filename}` : undefined,
       resourceType,
     };
 
     return this.coursesService.create(course);
   }
+
 
   @Get(':id')
   async findOne(@Param('id') id: number): Promise<CourseResponseDto> {
@@ -73,10 +81,7 @@ export class CoursesController {
     return this.coursesService.findAll();
   }
 
-  @Post()
-  create(@Body() data: CreateCourseDto) {
-    return this.coursesService.create(data);
-  }
+
 
   @Put(':id')
   update(@Param('id') id: number, @Body() data: UpdateCourseDto) {

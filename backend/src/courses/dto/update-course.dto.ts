@@ -5,7 +5,7 @@ export class UpdateCourseDto {
   @IsString()
   @MinLength(3)
   @MaxLength(100)
-  name?: string;
+  title?: string;
 
   @IsOptional()
   @IsString()

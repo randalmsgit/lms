@@ -24,7 +24,15 @@ export class QuizzesService {
     return this.quizRepo.save(quiz);
   }
 
-  findOne(id: number) {
-    return this.quizRepo.findOne({ where: { id }, relations: ['course', 'questions'] });
+ async findOne(courseId: number): Promise<Quiz[]> {
+  return this.quizRepo.find({
+    where: { course: { id: courseId } },
+    relations: ['questions', 'course'],
+  });
+}
+  async findAll(): Promise<Quiz[]> {
+    return this.quizRepo.find({
+      relations: ['questions', 'course'], // charge les questions et le cours
+    });
   }
 }

@@ -8,6 +8,13 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+ // AJOUTE CETTE LIGNE :
+  app.enableCors({
+    origin: 'http://localhost:3001', // autorise ton frontend
+    credentials: true,               // si tu utilises les cookies/sessions
+  });
+
+
   const config = new DocumentBuilder()
   .setTitle('LMS API')
   .setDescription('API pour la plateforme d\'apprentissage')

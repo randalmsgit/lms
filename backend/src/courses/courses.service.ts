@@ -19,7 +19,7 @@ export class CoursesService {
   findOne(id: number) {
     return this.coursesRepository.findOne({
       where: { id },
-      relations: ['assignments'],
+      relations: ["quizzes", "assignments", "discussions"],
     });
   }
 

@@ -26,9 +26,12 @@ export class AssignmentsController {
 
 
   @Get()
-  findAll() {
-    return this.assignmentsService.findAll();
+async findAll(@Query('courseId') courseId?: number) {
+  if (courseId) {
+    return this.assignmentsService.findOne(Number(courseId));
   }
+  return this.assignmentsService.findAll();
+}
 
   @Get(':id')
   findOne(@Param('id') id: number) {
