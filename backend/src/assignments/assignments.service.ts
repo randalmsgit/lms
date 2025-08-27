@@ -2,19 +2,58 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Assignment } from './assignment.entity';
+import { Submission } from '../submissions/submission.entity';
+import { User } from '../users/user.entity';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
 import { Course } from '../courses/course.entity';
 
 import { TypesenseService } from '../typesense/typesense.service';
+import { AssignmentSubmission } from '../submissions/assignment-submission.entity';
+
 
 @Injectable()
 export class AssignmentsService {
   constructor(
     @InjectRepository(Assignment)
     private assignmentRepo: Repository<Assignment>,
+    
+    @InjectRepository(Submission)   // <- ICI index [1]
+    private submissionsRepository: Repository<Submission>,
+
+    @InjectRepository(User)
+    private usersRepository: Repository<User>,
+    @InjectRepository(AssignmentSubmission)
+    private assignmentSubRepo: Repository<AssignmentSubmission>,
     private typesenseService: TypesenseService,
   ) {}
+
+
+  async getSubmissions(assignmentId: number) {
+  return this.assignmentSubRepo.find({
+    where: { assignment: { id: assignmentId } },
+    relations: ['student'],
+  });
+}
+
+ async submitAss(assignmentId: number, studentId: number, fileUrl: string) {
+  const assignment = await this.assignmentRepo.findOneBy({ id: assignmentId });
+  const student = await this.usersRepository.findOneBy({ id: studentId });
+
+  if (!assignment || !student) {
+    throw new Error("Assignment ou étudiant introuvable");
+  }
+
+  const submission = this.submissionsRepository.create({
+    assignment,
+    student,
+    fileUrl,
+  });
+
+  return this.submissionsRepository.save(submission);
+}
+
+
 
   async create(data: Partial<Assignment>) {
     const assignment = this.assignmentRepo.create(data);
@@ -58,7 +97,10 @@ export class AssignmentsService {
       relations: ['course'],
     });
   }
-
+  
+async findByCourseId(courseId: number) {
+  return this.assignmentRepo.find({ where: { course: { id: courseId } } });
+}
 
   /*
   async create(data: CreateAssignmentDto) {

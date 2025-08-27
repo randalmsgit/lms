@@ -1,87 +1,82 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import QuizQCM from './QuizQCM';
+const API_URL = "http://localhost:3000";
 
-/**export default function CourseDetailPage() {
-  const { id } = useParams();
-  const { user } = useAuth();
+export default function CourseDetailPage({ id: propId, user: propUser }) {
+  const { id: routeId } = useParams();
+  const { user: contextUser } = useAuth();
+  const id = propId || routeId;
+  const user = propUser || contextUser;
+
   const [course, setCourse] = useState(null);
-
-  const fetchCourse = async () => {
-    const res = await fetch(`http://localhost:3000/courses/${id}`);
-    const data = await res.json();
-    setCourse(data);
-  };
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
+    const fetchCourse = async () => {
+      try {
+        const res = await fetch(`${API_URL}/courses/${id}`);
+        if (!res.ok) throw new Error("Erreur lors du chargement du cours");
+        const data = await res.json();
+        setCourse(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
     fetchCourse();
   }, [id]);
 
-  if (!course) return <div className="text-center py-12">Chargement...</div>;
+  console.log("USER:", user);
+
+  if (loading) return <p>⏳ Chargement...</p>;
+  if (error) return <p className="text-red-600">{error}</p>;
+  if (!course) return <p>Aucun cours trouvé.</p>;
 
   return (
-    <div className="container mx-auto py-10">
-      <div className="max-w-2xl mx-auto bg-white/90 rounded-2xl shadow-2xl p-8 mb-8">
-        <h1 className="text-3xl font-extrabold text-indigo-800 mb-2">{course.title}</h1>
-        <p className="text-gray-700 mb-6">{course.description}</p>
-        <p className="text-sm text-gray-400 mb-4">
-          Enseignant : <b>{course.teacherName || "?"}</b>
-        </p>
+    <div className="max-w-3xl mx-auto mt-6 bg-white p-6 rounded-xl shadow">
+      <h1 className="text-3xl font-bold text-indigo-700 mb-2">{course.title}</h1>
+      <p className="text-gray-700 mb-4">{course.description}</p>
 
-        {/* --- AFFICHAGE RESSOURCE --- }
-        /*{course.fileUrl && (
-          <div className="mt-4">
-            {course.resourceType === "pdf" ? (
-              <a
-                href={course.fileUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-indigo-600 underline"
-              >
-                📄 Voir le PDF
-              </a>
-            ) : course.resourceType === "video" ? (
-              <video controls className="w-full rounded-xl shadow-md">
-                <source src={course.fileUrl} type="video/mp4" />
-                Votre navigateur ne supporte pas la vidéo.
-              </video>
-            ) : (
-              <a
-                href={course.fileUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-indigo-600 underline"
-              >
-                📎 Télécharger le fichier
-              </a>
-            )}
-          </div>
-        )}
-      </div>
+      {course.fileUrl && (
+        <div className="mt-4">
+          {course.resourceType === "pdf" ? (
+            <a href={`http://localhost:3000${course.fileUrl}`} target="_blank" rel="noreferrer" className="text-indigo-600 underline">📄 Voir le PDF</a>
+          ) : course.resourceType === "video" ? (
+            <video controls className="w-full rounded-xl shadow-md mt-2">
+              <source src={`http://localhost:3000${course.fileUrl}`} type="video/mp4" />
+              Votre navigateur ne supporte pas la vidéo.
+            </video>
+          ) : (
+            <a href={`http://localhost:3000${course.fileUrl}`} target="_blank" rel="noreferrer" className="text-indigo-600 underline">📎 Télécharger la ressource</a>
+          )}
+        </div>
+      )}
 
-      {/* Upload dispo uniquement pour prof }
+      {/* Formulaire upload réservé aux enseignants */}
       {user?.role === "teacher" && (
-        <CourseUploadForm onAdded={fetchCourse} />
+        <CourseUploadForm onAdded={() => window.location.reload()} />
       )}
 
-      {/* Progression (étudiant seulement) }
-      {user?.role === "student" && (
-        <CourseProgress courseId={id} userId={user.id} />
-      )}
-
-      {/* Assignments }
-      <CourseAssignments courseId={id} user={user} />
-
-      {/* Quizzes }
-      <CourseQuizzes courseId={id} user={user} />
+      <div>
+  <CourseAssignments courseId={id} user={user} />
+  <CourseQuizzes courseId={id} user={user} />
+  <CourseDiscussions courseId={id} user={user} />
+  {user?.role === "student" && <CourseProgress courseId={id} userId={user.id} />}
+</div>
     </div>
   );
-}*/
+}
+
+// ... (ajoute ici les composants CourseUploadForm, CourseAssignments, CourseQuizzes, CourseDiscussions, CourseProgress)
 
 /* -------------------------------------------------------------------------- */
 /* ------------------------- FORM UPLOAD RESSOURCE -------------------------- */
 /* -------------------------------------------------------------------------- */
-const API_URL = "http://localhost:3000";
+//const API_URL = "http://localhost:3000";
 
 function CourseUploadForm({ onAdded }) {
   const [title, setTitle] = useState("");
@@ -176,76 +171,6 @@ function CourseUploadForm({ onAdded }) {
   );
 }
 
-export default function CourseDetailPage({ user }) {
-  const { id } = useParams();
-  const [course, setCourse] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    const fetchCourse = async () => {
-      try {
-        const res = await fetch(`${API_URL}/courses/${id}`);
-        if (!res.ok) throw new Error("Erreur lors du chargement du cours");
-        const data = await res.json();
-        setCourse(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchCourse();
-  }, [id]);
-
-  if (loading) return <p>⏳ Chargement...</p>;
-  if (error) return <p className="text-red-600">{error}</p>;
-  if (!course) return <p>Aucun cours trouvé.</p>;
-
-  return (
-    <div className="max-w-3xl mx-auto mt-6 bg-white p-6 rounded-xl shadow">
-      <h1 className="text-3xl font-bold text-indigo-700 mb-2">
-        {course.title}
-      </h1>
-      <p className="text-gray-700 mb-4">{course.description}</p>
-
-      {/* Ressource associée */}
-      {course.fileUrl && (
-        <div className="mt-4">
-          {course.resourceType === "pdf" ? (
-            <a
-              href={`http://localhost:3000${course.fileUrl}`} target="_blank" rel="noreferrer" className="text-indigo-600 underline">
-              📄 Voir le PDF
-            </a>
-          ) : course.resourceType === "video" ? (
-            <video
-              controls
-              className="w-full rounded-xl shadow-md mt-2"
-            >
-              <source src={`http://localhost:3000${course.fileUrl}`} type="video/mp4" />
-              Votre navigateur ne supporte pas la vidéo.
-            </video>
-          ) : (
-            <a
-              href={`http://localhost:3000${course.fileUrl}`} 
-              target="_blank"
-              rel="noreferrer"
-              className="text-indigo-600 underline"
-            >
-              📎 Télécharger la ressource
-            </a>
-          )}
-        </div>
-      )}
-
-      {/* Formulaire upload réservé aux enseignants */}
-      {user?.role === "teacher" && (
-        <CourseUploadForm onAdded={() => window.location.reload()} />
-      )}
-    </div>
-  );
-}
-
 // ----- PROGRESSION -----
 function CourseProgress({ courseId, userId }) {
   const [progress, setProgress] = useState(0);
@@ -302,16 +227,40 @@ function CourseProgress({ courseId, userId }) {
 }
 
 // ----- ASSIGNMENTS -----
+
+  
+   // ----- ASSIGNMENTS -----
+
 function CourseAssignments({ courseId, user }) {
   const [assignments, setAssignments] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [error, setError] = useState("");
 
   const fetchAssignments = async () => {
-    const res = await fetch(`http://localhost:3000/assignments?courseId=${courseId}`);
-    setAssignments(await res.json());
+    try {
+      const res = await fetch(`http://localhost:3000/assignments?courseId=${courseId}`);
+      if (!res.ok) {
+        setError("Erreur lors de la récupération des devoirs.");
+        setAssignments([]);
+        return;
+      }
+      const data = await res.json();
+      console.log("ASSIGNMENTS:", data);
+      setAssignments(Array.isArray(data) ? data : []);
+      setError("");
+    } catch (err) {
+      setError("Erreur réseau.");
+      setAssignments([]);
+    }
   };
 
   useEffect(() => { fetchAssignments(); }, [courseId]);
+
+  if (error) return <div className="text-red-600">{error}</div>;
+
+  if (!Array.isArray(assignments) || assignments.length === 0) {
+    return <div className="text-gray-500">Aucun devoir pour ce cours.</div>;
+  }
 
   return (
     <div className="max-w-2xl mx-auto bg-white/90 rounded-2xl shadow-xl p-8 mb-8">
@@ -326,23 +275,106 @@ function CourseAssignments({ courseId, user }) {
       {showForm && user?.role === "teacher" && (
         <AssignmentForm courseId={courseId} onAdded={fetchAssignments} />
       )}
-      {assignments.length === 0 ? (
-        <div className="text-gray-500">Aucun devoir pour ce cours.</div>
-      ) : (
-        <ul className="space-y-3">
-          {assignments.map(a => (
-            <li key={a.id} className="p-4 rounded-xl bg-indigo-50 flex flex-col sm:flex-row sm:items-center justify-between">
-              <div>
-                <span className="font-semibold">{a.title}</span>
-                <div className="text-sm text-gray-600">{a.content}</div>
-              </div>
-              {user?.role === "teacher" && (
-                <DeleteAssignmentButton assignmentId={a.id} onDelete={fetchAssignments} />
+      <ul className="space-y-3">
+        {assignments.map(a => (
+          <li
+            key={a.id}
+            className="p-4 rounded-xl bg-indigo-50 flex flex-col space-y-2"
+          >
+            <div>
+              <span className="font-semibold">{a.title}</span>
+              <div className="text-sm text-gray-600">{a.content}</div>
+              {a.fileUrl && (
+                <a
+                  href={a.fileUrl}
+                  download
+                  className="text-indigo-600 underline text-sm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  📎 Voir/Télécharger le devoir
+                </a>
               )}
-            </li>
-          ))}
-        </ul>
-      )}
+            </div>
+
+            {/* Partie étudiant : soumission */}
+            {user?.role === "student" && (
+              <StudentAssignmentSubmit
+                assignmentId={a.id}
+                onSubmitted={fetchAssignments}
+              />
+            )}
+
+            {user?.role === "teacher" && (
+              <DeleteAssignmentButton assignmentId={a.id} onDelete={fetchAssignments} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ---- Formulaire étudiant pour soumettre ----
+function StudentAssignmentSubmit({ assignmentId, onSubmitted }) {
+  const [file, setFile] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const handleFile = (e) => {
+    setFile(e.target.files[0]);
+  };
+
+  const handleSubmit = async () => {
+    if (!file) {
+      setErr("Veuillez sélectionner un fichier.");
+      return;
+    }
+    setLoading(true);
+    setErr("");
+    setSuccess("");
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("assignmentId", assignmentId);
+
+    try {
+      const res = await fetch(`http://localhost:3000/assignments/${assignmentId}/submit`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (res.ok) {
+        setSuccess("Devoir soumis avec succès !");
+        setFile(null);
+        onSubmitted && onSubmitted();
+      } else {
+        setErr("Erreur lors de la soumission.");
+      }
+    } catch (e) {
+      setErr("Erreur réseau.");
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="mt-2">
+      <input
+        type="file"
+        accept=".pdf,.doc,.docx"
+        onChange={handleFile}
+        className="mb-2"
+      />
+      <button
+        className="btn btn-sm btn-success"
+        onClick={handleSubmit}
+        disabled={loading}
+      >
+        {loading ? "Envoi..." : "Soumettre"}
+      </button>
+      {err && <div className="text-red-600 text-sm mt-1">{err}</div>}
+      {success && <div className="text-green-600 text-sm mt-1">{success}</div>}
     </div>
   );
 }
@@ -350,20 +382,38 @@ function CourseAssignments({ courseId, user }) {
 function AssignmentForm({ courseId, onAdded }) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [file, setFile] = useState(null);
   const [err, setErr] = useState("");
-  const handleSubmit = async e => {
+
+  const handleFile = (e) => {
+    setFile(e.target.files[0]);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErr("");
-    const res = await fetch(`http://localhost:3000/assignments`, {
+
+    const formData = new FormData();
+    formData.append("title", title);
+    formData.append("content", content);
+    formData.append("courseId", courseId);
+    if (file) formData.append("file", file);
+
+    const res = await fetch("http://localhost:3000/assignments", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, content, courseId: Number(courseId) }),
+      body: formData,
     });
+
     if (res.ok) {
-      setTitle(""); setContent("");
+      setTitle("");
+      setContent("");
+      setFile(null);
       onAdded && onAdded();
-    } else setErr("Erreur lors de l'ajout");
+    } else {
+      setErr("Erreur lors de l'ajout");
+    }
   };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-2 mb-6">
       <input
@@ -380,11 +430,18 @@ function AssignmentForm({ courseId, onAdded }) {
         onChange={e => setContent(e.target.value)}
         required
       />
+      <input
+        type="file"
+        accept=".pdf,.doc,.docx"
+        onChange={handleFile}
+      />
       <button type="submit" className="btn btn-success w-full">Créer</button>
       {err && <div className="text-red-600">{err}</div>}
     </form>
   );
 }
+
+//export default AssignmentForm;
 
 function DeleteAssignmentButton({ assignmentId, onDelete }) {
   const [loading, setLoading] = useState(false);
@@ -413,10 +470,15 @@ function CourseQuizzes({ courseId, user }) {
 
   const fetchQuizzes = async () => {
     const res = await fetch(`http://localhost:3000/quizzes?courseId=${courseId}`);
-    setQuizzes(await res.json());
+    const data = await res.json();
+  //setQuizzes(Array.isArray(data) ? data : []);
+    const quizzesArray = Array.isArray(data[0]) ? data[0] : data;
+  setQuizzes(quizzesArray);
+  console.log("QUIZZES:", quizzesArray);
   };
 
   useEffect(() => { fetchQuizzes(); }, [courseId]);
+  console.log("QUIZZES:", quizzes);
 
   return (
     <div className="max-w-2xl mx-auto bg-white/90 rounded-2xl shadow-xl p-8 mb-8">
@@ -434,18 +496,24 @@ function CourseQuizzes({ courseId, user }) {
       {quizzes.length === 0 ? (
         <div className="text-gray-500">Aucun quiz pour ce cours.</div>
       ) : (
-        <ul className="space-y-3">
-          {quizzes.map(q => (
-            <li key={q.id} className="p-4 rounded-xl bg-violet-50">
-              <div className="font-semibold">{q.title}</div>
-              <ul className="list-disc ml-5 text-sm mt-1">
-                {q.questions?.map((ques, i) => (
-                  <li key={i}><b>{ques.text}</b> <span className="text-gray-500">Réponse correcte : {ques.correctAnswer}</span></li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
+        user?.role === "student"
+          ? quizzes.map(q => <QuizQCM key={q.id} quiz={q} user={user} />)
+          : (
+            <ul className="space-y-3">
+              {quizzes.map(q => (
+                <li key={q.id} className="p-4 rounded-xl bg-violet-50">
+                  <div className="font-semibold mb-2">{q.title}</div>
+                  <ul className="list-disc ml-5 text-sm mt-1">
+                    {q.questions?.map((ques, i) => (
+                      <li key={ques.id || i}>
+                        <b>{ques.text}</b> <span className="text-gray-500">Réponse correcte : {ques.correctAnswer}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          )
       )}
     </div>
   );
@@ -486,9 +554,11 @@ function QuizForm({ courseId, onAdded }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title, courseId: Number(courseId), questions }),
     });
+        const data = await res.json();
+    console.log("API response:", data); // ← log la réponse
     if (res.ok) {
       setTitle(""); setQuestions([{ text: "", choices: ["", "", ""], correctAnswer: "" }]);
-      onAdded && onAdded();
+      if (onAdded) onAdded(); // <-- Rafraîchir la liste
     } else setErr("Erreur lors de l'ajout");
   };
 
@@ -546,13 +616,23 @@ function CourseDiscussions({ courseId, user }) {
   const [newMessage, setNewMessage] = useState("");
 
   const fetchDiscussions = async () => {
-    const res = await fetch(`http://localhost:3000/discussions?courseId=${courseId}`);
-    setDiscussions(await res.json());
+    try {
+      const res = await fetch(`http://localhost:3000/discussions?courseId=${courseId}`);
+      if (!res.ok) {
+        setDiscussions([]); // ou afficher un message d'erreur
+        return;
+      }
+      const data = await res.json();
+      setDiscussions(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setDiscussions([]); // ou afficher un message d'erreur
+    }
   };
 
   const fetchMessages = async (discussionId) => {
     const res = await fetch(`http://localhost:3000/discussions/${discussionId}/messages`);
-    setMessages(await res.json());
+  const data = await res.json();
+  setMessages(Array.isArray(data) ? data : []);
   };
 
   useEffect(() => { fetchDiscussions(); }, [courseId]);
@@ -604,24 +684,24 @@ function CourseDiscussions({ courseId, user }) {
             </form>
           )}
 
-          {discussions.length === 0 ? (
-            <p className="text-gray-500">Aucune discussion pour ce cours.</p>
-          ) : (
-            <ul className="space-y-2">
-              {discussions.map((d) => (
-                <li
-                  key={d.id}
-                  onClick={() => {
-                    setSelectedDiscussion(d);
-                    fetchMessages(d.id);
-                  }}
-                  className="p-3 rounded-lg bg-indigo-50 cursor-pointer hover:bg-indigo-100"
-                >
-                  <span className="font-semibold">{d.topic}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          {Array.isArray(discussions) && discussions.length === 0 ? (
+        <p className="text-gray-500">Aucune discussion pour ce cours.</p>
+      ) : (
+        <ul className="space-y-2">
+  {Array.isArray(discussions) && discussions.map((d) => (
+    <li
+      key={d.id}
+      className="p-3 rounded-lg bg-indigo-50 cursor-pointer hover:bg-indigo-100"
+      onClick={() => {
+        setSelectedDiscussion(d);
+        fetchMessages(d.id);
+      }}
+    >
+      <span className="font-semibold">{d.topic}</span>
+    </li>
+  ))}
+</ul>
+      )}
         </>
       ) : (
         /* --- Messages d’une discussion --- */
@@ -636,14 +716,18 @@ function CourseDiscussions({ courseId, user }) {
           <h3 className="text-lg font-bold mb-4">{selectedDiscussion.topic}</h3>
 
           <div className="space-y-3 mb-4">
-            {messages.map((m) => (
-              <div key={m.id} className="p-3 rounded bg-gray-100">
-                <p className="text-sm text-gray-700">
-                  <span className="font-semibold">{m.user?.name || "Anonyme"} :</span> {m.content}
-                </p>
-              </div>
-            ))}
-          </div>
+  {Array.isArray(messages) && messages.length > 0 ? (
+    messages.map((m) => (
+      <div key={m.id} className="p-3 rounded bg-gray-100">
+        <p className="text-sm text-gray-700">
+          <span className="font-semibold">{m.user?.name || "Anonyme"} :</span> {m.content}
+        </p>
+      </div>
+    ))
+  ) : (
+    <div className="text-gray-500">Aucun message pour cette discussion.</div>
+  )}
+</div>
 
           <form onSubmit={handleAddMessage} className="flex gap-2">
             <input
@@ -659,3 +743,4 @@ function CourseDiscussions({ courseId, user }) {
     </div>
   );
 }
+

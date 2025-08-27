@@ -94,6 +94,7 @@ import { Message } from './message.entity';
 import { Course } from '../courses/course.entity';
 import { User } from '../users/user.entity';
 import { TypesenseService } from '../typesense/typesense.service';
+import { CreateMessageDto } from './dto/create-message.dto';
 
 @Injectable()
 export class DiscussionsService {
@@ -178,7 +179,39 @@ export class DiscussionsService {
   return (results.hits ?? []).map(hit => hit.document);
 }
 
+async findByCourseId(courseId: number): Promise<Discussion[]> {
+  return this.discussionRepo.find({ where: { id: courseId} });
+}
+
   // ... autres méthodes (delete, etc.)
+
+
+  async findMessagesForDiscussion(discussionId: number) {
+  try {
+    return await this.messageRepo.find({
+      where: { discussion: { id: discussionId } },
+      relations: ['author'], // adapte ici selon ton entité
+    });
+  } catch (e) {
+    console.error('Erreur findMessagesForDiscussion:', e);
+    throw new Error('Erreur lors de la récupération des messages');
+  }
+}
+
+async addMessageToDiscussion(discussionId: number, dto: CreateMessageDto) {
+  const discussion = await this.discussionRepo.findOne({ where: { id: discussionId } });
+  if (!discussion) throw new NotFoundException('Discussion not found');
+  const user = await this.userRepo.findOne({ where: { id: dto.authorId} });
+  if (!user) throw new NotFoundException('User not found');
+
+  const message = this.messageRepo.create({
+    content: dto.content,
+    discussion,
+    author: user // ou 'user' si c'est le nom dans l'entité Message
+  });
+  return await this.messageRepo.save(message);
+}
+
 }
 
 

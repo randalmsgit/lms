@@ -17,6 +17,14 @@ export class CoursesController {
     private readonly typesenseService: TypesenseService,
   ) {}
 
+@Get(':courseId/progress')
+async getProgress(
+  @Param('courseId') courseId: number,
+  @Query('studentId') studentId: number,
+) {
+  return this.coursesService.getProgress(courseId, studentId);
+}
+
   @Get('search')
   async search(@Query('q') q: string) {
     const results = await this.typesenseService.getClient()

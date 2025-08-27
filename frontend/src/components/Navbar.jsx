@@ -33,11 +33,11 @@ export default function Navbar() {
               )}
               {user.role === "teacher" && (
                 <Link
-                  to="/courses"
-                  className="btn btn-sm btn-outline btn-primary rounded-full"
-                >
-                  Mes cours
-                </Link>
+  to="/teacher-dashboard/courses"
+  className="btn btn-sm btn-outline btn-primary rounded-full"
+>
+  Mes cours
+</Link>
               )}
               <Link
                 to="/dashboard"

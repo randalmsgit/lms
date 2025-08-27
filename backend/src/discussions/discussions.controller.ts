@@ -8,20 +8,35 @@ import { TypesenseService } from '../typesense/typesense.service';
 export class DiscussionsController {
   constructor(private discussionsService: DiscussionsService,   private readonly typesenseService: TypesenseService,) {}
 
+   // AJOUTE ICI : gestion des messages pour une discussion
+  @Get(':id/messages')
+  async getMessages(@Param('id') id: number) {
+    return this.discussionsService.findMessagesForDiscussion(Number(id));
+  }
+
+  @Post(':id/messages')
+  async addMessage(@Param('id') id: number, @Body() dto: CreateMessageDto) {
+    return this.discussionsService.addMessageToDiscussion(Number(id), dto);
+  }
+  
   @Post()
   createDiscussion(@Body() dto: CreateDiscussionDto) {
     return this.discussionsService.createDiscussion(dto.topic, dto.courseId);
   }
 
-  @Post('message')
-  addMessage(@Body() dto: CreateMessageDto) {
-    return this.discussionsService.addMessage(dto.content, dto.discussionId, dto.authorId);
-  }
+
 
   @Get('course/:courseId')
   getCourseDiscussions(@Param('courseId') courseId: number) {
     return this.discussionsService.getCourseDiscussions(Number(courseId));
   }
+
+@Get()
+async getDiscussions(@Query('courseId') courseId: number) {
+  return this.discussionsService.findByCourseId(courseId);
+}
+
+
    @Get('search')
   async search(@Query('q') q: string) {
     const results = await this.typesenseService.getClient()
@@ -38,7 +53,9 @@ export class DiscussionsController {
 // Pour messages
 @Controller('messages')
 export class MessagesController {
-  constructor(private typesenseService: TypesenseService) {}
+  constructor(private typesenseService: TypesenseService,private readonly discussionsService: DiscussionsService,
+)
+   {}
 
   @Get('search')
   async search(@Query('q') q: string) {
@@ -51,4 +68,17 @@ export class MessagesController {
       });
     return results.hits?.map((hit: any) => hit.document) ?? [];
   }
+
+@Get(':id/messages')
+async getMessages(@Param('id') id: number) {
+  return this.discussionsService.findMessagesForDiscussion(id);
+}
+
+@Post(':id/messages')
+async addMessage(@Param('id') id: number, @Body() dto: CreateMessageDto) {
+  return this.discussionsService.addMessageToDiscussion(id, dto);
+}
+
+
+
 }
